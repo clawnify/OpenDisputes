@@ -9,6 +9,8 @@
 
 [![Deploy with Clawnify](https://app.clawnify.com/deploy-button.svg)](https://app.clawnify.com/deploy?repo=clawnify/OpenDisputes)
 
+Part of the [Clawnify v1 library](https://www.clawnify.com/v1/chargeback-management?utm_source=github&utm_medium=readme&utm_campaign=OpenDisputes): working internal apps you add to your workspace and adapt to your business.
+
 Chargeback evidence for Stripe and Shopify, assembled from your own records.
 
 An open-source app template provided by [Clawnify.com](https://clawnify.com).
