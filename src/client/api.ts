@@ -180,3 +180,11 @@ export const KIND_LABEL: Record<string, string> = {
   rebuttal: "Statement",
   other: "Other",
 };
+
+/** Carrier ids as the carriers write their own names. */
+export const CARRIER_LABEL: Record<string, string> = {
+  fedex: "FedEx",
+  ups: "UPS",
+  usps: "USPS",
+  dhl: "DHL",
+};

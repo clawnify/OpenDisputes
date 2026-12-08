@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { ShieldAlert } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Settings as SettingsIcon, ShieldAlert } from "lucide-react";
 import { api, money, type FraudWarning, type WarningLedger } from "../api";
-import { Badge, Button, Card, Chip, Empty, Stat } from "./ui";
+import { Badge, Button, buttonClass, Card, Chip, Empty, Notice, PageHeader, Segmented, Skeleton, Stat, type Tone } from "./ui";
 
-const VERDICT: Record<string, { tone: "success" | "warning" | "danger" | "neutral"; label: string }> = {
+const VERDICT: Record<string, { tone: Tone; label: string }> = {
   refund: { tone: "warning", label: "Refund it" },
   do_not_refund: { tone: "success", label: "Keep it" },
   review: { tone: "neutral", label: "Your call" },
@@ -32,6 +33,7 @@ const FULFILLMENT: Record<string, string> = {
 export function WarningList() {
   const [rows, setRows] = useState<FraudWarning[]>([]);
   const [ledger, setLedger] = useState<WarningLedger | null>(null);
+  const [loaded, setLoaded] = useState(false);
   const [filter, setFilter] = useState<"open" | "all">("open");
   const [error, setError] = useState("");
 
@@ -43,39 +45,32 @@ export function WarningList() {
       setError("");
     } catch (err) {
       setError((err as Error).message);
+    } finally {
+      setLoaded(true);
     }
   }
 
   useEffect(() => { void load(); }, [filter]);
 
   return (
-    <div className="p-6">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span className="eyebrow">Early fraud warnings</span>
-          <div className="inline-flex rounded-lg bg-sunken p-0.5">
-            {(["open", "all"] as const).map((f) => (
-              <button
-                key={f}
-                onClick={() => setFilter(f)}
-                className={`rounded-sm px-2.5 py-1 text-sm font-medium capitalize transition-colors ${
-                  filter === f
-                    ? "border border-border bg-surface text-foreground"
-                    : "border border-transparent text-muted"
-                }`}
-              >
-                {f}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
+    <div>
+      <PageHeader
+        title="Early fraud warnings"
+        count={loaded ? `${rows.length} ${filter === "open" ? "open" : "total"}` : undefined}
+      >
+        <Segmented
+          label="Which warnings"
+          value={filter}
+          onChange={setFilter}
+          options={[{ value: "open", label: "Open" }, { value: "all", label: "All" }]}
+        />
+      </PageHeader>
 
-      {error && <p className="mb-4 text-sm text-danger">{error}</p>}
+      <div className="p-6">
+        {error && <div className="mb-4"><Notice tone="danger">{error}</Notice></div>}
 
-      {ledger && (
-        <Card className="mb-4">
-          <div className="grid grid-cols-2 gap-5 p-5 sm:grid-cols-4">
+        {ledger ? (
+          <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Stat value={String(ledger.open)} label="Undecided" meta="A decision is still available" />
             <Stat value={String(ledger.refunded)} label="Refunded" meta="Deflected before a dispute" />
             <Stat value={String(ledger.dismissed)} label="Kept" meta="You accepted the risk" />
@@ -85,26 +80,50 @@ export function WarningList() {
               meta="What letting them ride actually cost"
             />
           </div>
-        </Card>
-      )}
+        ) : !loaded && (
+          <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="space-y-2 rounded-md px-3 py-3 shadow-edge">
+                <Skeleton className="h-5 w-10" />
+                <Skeleton className="w-24" />
+              </div>
+            ))}
+          </div>
+        )}
 
-      {/* The one claim about EFWs that merchants most often get backwards, said
-          once, at the top, rather than repeated on every row. */}
-      <p className="mb-4 text-[0.8125rem] text-muted">
-        Refunding avoids the dispute and its fee. It does not retract the warning: the card networks
-        count these toward their fraud monitoring programs either way.
-      </p>
+        {/* The one claim about EFWs that merchants most often get backwards, said
+            once, at the top, rather than repeated on every row. */}
+        <p className="mb-4 text-sm text-muted">
+          Refunding avoids the dispute and its fee. It does not retract the warning: the card networks
+          count these toward their fraud monitoring programs either way.
+        </p>
 
-      {rows.length === 0 ? (
-        <Empty
-          title="No warnings"
-          detail="Issuers send these when they suspect a payment is fraudulent, before any chargeback exists. They arrive here automatically once your Stripe webhook is connected."
-        />
-      ) : (
-        <div className="flex flex-col gap-3">
-          {rows.map((w) => <WarningRow key={w.id} warning={w} onChange={load} />)}
-        </div>
-      )}
+        {loaded && rows.length === 0 && !error && (
+          filter === "open" ? (
+            <Empty
+              title="No open warnings"
+              detail="Every warning has a decision. New ones arrive as soon as an issuer flags a payment."
+              action={<Button onClick={() => setFilter("all")}>Show all warnings</Button>}
+            />
+          ) : (
+            <Empty
+              title="No warnings"
+              detail="Issuers send these when they suspect a payment is fraudulent, before any chargeback exists. They arrive here automatically once your Stripe webhook is connected."
+              action={
+                <Link to="/settings" className={`${buttonClass("secondary")} no-underline`}>
+                  <SettingsIcon size={16} />
+                  Check connections
+                </Link>
+              }
+            />
+          )
+        )}
+        {rows.length > 0 && (
+          <div className="flex flex-col gap-3">
+            {rows.map((w) => <WarningRow key={w.id} warning={w} onChange={load} />)}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -140,13 +159,13 @@ function WarningRow({ warning: w, onChange }: { warning: FraudWarning; onChange:
       <div className="flex flex-wrap items-start justify-between gap-3 p-5">
         <div className="min-w-0">
           <div className="mb-1.5 flex flex-wrap items-center gap-2">
-            <span className="tnum text-base font-bold">{money(w.amount_cents, w.currency)}</span>
+            <span className="tnum text-[0.9375rem] font-semibold">{money(w.amount_cents, w.currency)}</span>
             <Badge tone={verdict.tone}>{verdict.label}</Badge>
             <Chip>{w.fraud_type_label}</Chip>
             <Chip>{FULFILLMENT[w.fulfillment_state] ?? w.fulfillment_state}</Chip>
             {w.three_d_secure_result === "authenticated" && <Chip>3D Secure</Chip>}
           </div>
-          <p className="text-[0.8125rem] text-muted">
+          <p className="text-sm text-muted">
             {w.customer_email || "no email on the charge"} · warned{" "}
             {new Date(w.warned_at).toLocaleDateString()}
           </p>
@@ -154,11 +173,11 @@ function WarningRow({ warning: w, onChange }: { warning: FraudWarning; onChange:
       </div>
 
       <div className="border-t border-border px-5 py-4">
-        <p className="text-[0.8125rem] text-foreground">{w.recommendation_reason}</p>
+        <p className="text-sm text-foreground">{w.recommendation_reason}</p>
         {w.factors.length > 0 && (
           <ul className="mt-2 flex flex-col gap-1">
             {w.factors.map((f) => (
-              <li key={f} className="text-[0.8125rem] text-muted">· {f}</li>
+              <li key={f} className="text-sm text-muted">· {f}</li>
             ))}
           </ul>
         )}
@@ -173,13 +192,13 @@ function WarningRow({ warning: w, onChange }: { warning: FraudWarning; onChange:
               {w.resolution === "became_dispute" && "Became a dispute"}
             </Badge>
             {w.resolution_at && (
-              <span className="text-[0.6875rem] text-faint">
+              <span className="text-xs text-muted">
                 {new Date(w.resolution_at).toLocaleDateString()}
               </span>
             )}
           </div>
           {w.resolution_note && (
-            <p className="text-[0.8125rem] text-muted">“{w.resolution_note}”</p>
+            <p className="text-sm text-muted">“{w.resolution_note}”</p>
           )}
         </div>
       ) : (
@@ -189,9 +208,9 @@ function WarningRow({ warning: w, onChange }: { warning: FraudWarning; onChange:
             onChange={(e) => setNote(e.target.value)}
             rows={2}
             placeholder="Why you are deciding this way. Read back to you if it becomes a dispute."
-            className="mb-2 w-full rounded-sm border border-border bg-surface px-2 py-1.5 text-sm text-foreground"
+            className="input mb-2 block px-3 py-2"
           />
-          <label className="mb-3 flex items-center gap-2 text-[0.8125rem] text-muted">
+          <label className="mb-3 flex items-center gap-2 text-sm text-muted">
             <input
               type="checkbox"
               checked={markFraud}
@@ -199,21 +218,19 @@ function WarningRow({ warning: w, onChange }: { warning: FraudWarning; onChange:
             />
             Report to Stripe as fraud, which also blocks this card and email in Radar
           </label>
-          {error && <p className="mb-2 text-sm text-danger">{error}</p>}
+          {error && <div className="mb-2"><Notice tone="danger">{error}</Notice></div>}
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="primary"
-              disabled={busy || !w.actionable}
-              onClick={() => void act("refund")}
-            >
-              <ShieldAlert size={15} />
+            {/* Two equal choices on every row of a queue: neither is the one
+                solid action of the screen. */}
+            <Button disabled={busy || !w.actionable} onClick={() => void act("refund")}>
+              <ShieldAlert size={16} />
               Refund in full
             </Button>
             <Button disabled={busy} onClick={() => void act("dismiss")}>Keep the charge</Button>
             {/* Said next to the button that does it, because a partial refund
                 looks like a reasonable compromise and is in fact the one option
                 that costs money and protects nothing. */}
-            <span className="text-[0.6875rem] text-faint">
+            <span className="text-xs text-muted">
               Full amount only. A partially refunded payment can still be disputed for its full value.
             </span>
           </div>

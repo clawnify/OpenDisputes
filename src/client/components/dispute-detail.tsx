@@ -1,16 +1,16 @@
 import { useEffect, useState } from "react";
 import { embedded } from "@clawnify/app/client";
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import {
-  ArrowLeft, Check, CircleAlert, FileText, Package, Send, Sparkles, X,
+  Check, CircleAlert, FileText, Package, Send, Sparkles, X,
 } from "lucide-react";
 import {
-  api, daysLeft, money, KIND_LABEL, REASON_LABEL, SOURCE_LABEL,
+  api, daysLeft, money, CARRIER_LABEL, KIND_LABEL, REASON_LABEL, SOURCE_LABEL,
   type CarrierLookup, type Dispute, type EvidenceItem,
 } from "../api";
-import { Badge, Button, Card, Chip, Empty, Zone } from "./ui";
+import { Badge, Button, buttonClass, Card, Chip, Notice, PageHeader, Skeleton, Zone, type Tone } from "./ui";
 
-const CARRIER_OUTCOME: Record<string, { tone: "success" | "warning" | "danger" | "neutral"; label: string }> = {
+const CARRIER_OUTCOME: Record<string, { tone: Tone; label: string }> = {
   delivered_with_pod: { tone: "success", label: "Delivered, signed" },
   delivered_no_pod: { tone: "neutral", label: "Delivered, unsigned" },
   not_delivered: { tone: "danger", label: "No delivery recorded" },
@@ -65,8 +65,20 @@ export function DisputeDetail() {
 
   if (!data) {
     return (
-      <div className="p-6">
-        <p className="text-[0.8125rem] text-muted">Loading…</p>
+      <div>
+        <PageHeader title="Dispute" back={{ to: "/", label: "Disputes" }} />
+        <div className="p-6">
+          {note && <div className="mb-4"><Notice tone="danger">{note.text}</Notice></div>}
+          <div className="grid gap-5 lg:grid-cols-[1fr_20rem]">
+            {[0, 1].map((i) => (
+              <Card key={i} className="space-y-3 p-5">
+                <Skeleton className="h-5 w-40" />
+                <Skeleton className="w-64" />
+                <Skeleton className="w-52" />
+              </Card>
+            ))}
+          </div>
+        </div>
       </div>
     );
   }
@@ -78,261 +90,249 @@ export function DisputeDetail() {
   const [verdictLine, ...gapLines] = (d.recommendation_reason || "").split("\n");
 
   return (
-    <div className="p-6">
-      <Link to="/" className="mb-4 inline-flex items-center gap-1.5 text-[0.8125rem] no-underline">
-        <ArrowLeft size={14} /> All disputes
-      </Link>
+    <div>
+      <PageHeader title={d.order_ref || d.external_id} back={{ to: "/", label: "Disputes" }} />
+      <div className="p-6">
+        {note && (
+          <div className="mb-4">
+            <Notice tone={note.tone === "ok" ? "success" : note.tone === "warn" ? "warning" : "danger"}>{note.text}</Notice>
+          </div>
+        )}
 
-      {note && (
-        <p
-          className={`mb-4 rounded-sm border px-3 py-2 text-[0.8125rem] ${
-            note.tone === "ok"
-              ? "border-success/30 bg-success-tint text-success"
-              : note.tone === "warn"
-                ? "border-warning/30 bg-warning-tint text-warning"
-                : "border-danger/30 bg-danger-tint text-danger"
-          }`}
-        >
-          {note.text}
-        </p>
-      )}
+        <div className="grid gap-5 lg:grid-cols-[1fr_20rem]">
+          <div className="min-w-0 space-y-5">
+            <Card>
+              <Zone first>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="text-[1.375rem] leading-tight font-semibold tracking-[-0.01em] break-words">
+                      {d.order_ref || d.external_id}
+                    </h2>
+                    <p className="mt-1 text-sm text-muted">
+                      {REASON_LABEL[d.reason] ?? d.reason} · {d.customer_email || d.customer_name || "no customer on file"}
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-1">
+                      <Chip>{d.processor}</Chip>
+                      {d.is_physical === 1 && <Chip>physical goods</Chip>}
+                      {d.issuer_country && <Chip>issuer {d.issuer_country}</Chip>}
+                    </div>
+                  </div>
+                  <div className="sm:text-right">
+                    <div className="tnum text-[1.375rem] leading-tight font-semibold tracking-[-0.01em]">
+                      {money(d.amount_cents, d.currency)}
+                    </div>
+                    <div className="h-4 text-xs text-muted">
+                      {d.outcome
+                        ? `Closed · ${d.outcome}`
+                        : due
+                          ? due.label
+                          : "no deadline on file"}
+                    </div>
+                  </div>
+                </div>
+              </Zone>
 
-      <div className="grid gap-5 lg:grid-cols-[1fr_20rem]">
-        <div className="space-y-5">
-          <Card>
-            <Zone label="Dispute" first>
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h1 className="text-xl font-bold tracking-tight">
-                    {d.order_ref || d.external_id}
-                  </h1>
-                  <p className="mt-1 text-[0.8125rem] text-muted">
-                    {REASON_LABEL[d.reason] ?? d.reason} · {d.customer_email || d.customer_name || "no customer on file"}
+              <Zone label="Delivery record">
+                {carrier.length === 0 ? (
+                  <p className="text-sm text-muted">
+                    {d.is_physical
+                      ? "No carrier lookup yet. Assemble the dossier to pull delivery information."
+                      : "Not a shipped order, so there is nothing to retrieve from a carrier."}
                   </p>
-                  <div className="mt-2 flex flex-wrap gap-1">
-                    <Chip>{d.processor}</Chip>
-                    {d.is_physical === 1 && <Chip>physical goods</Chip>}
-                    {d.issuer_country && <Chip>issuer {d.issuer_country}</Chip>}
-                  </div>
-                </div>
-                <div className="text-right">
-                  <div className="tnum text-2xl leading-none font-bold">
-                    {money(d.amount_cents, d.currency)}
-                  </div>
-                  <div className="h-4 text-[0.6875rem] text-muted">
-                    {d.outcome
-                      ? `Closed · ${d.outcome}`
-                      : due
-                        ? due.label
-                        : "no deadline on file"}
-                  </div>
-                </div>
-              </div>
-            </Zone>
-
-            <Zone label="Delivery record">
-              {carrier.length === 0 ? (
-                <p className="text-[0.8125rem] text-muted">
-                  {d.is_physical
-                    ? "No carrier lookup yet. Assemble the dossier to pull delivery information."
-                    : "Not a shipped order, so there is nothing to retrieve from a carrier."}
-                </p>
-              ) : (
-                <div className="space-y-2">
-                  {carrier.map((c, i) => {
-                    const o = CARRIER_OUTCOME[c.outcome] ?? CARRIER_OUTCOME.error;
-                    return (
-                      <div key={i} className="rounded-sm border border-border p-3">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <Package size={14} className="text-muted" />
-                            <span className="text-[0.8125rem] font-medium uppercase">{c.carrier}</span>
-                            <span className="tnum text-[0.8125rem] text-muted">{c.tracking}</span>
-                          </div>
-                          <Badge tone={o.tone}>{o.label}</Badge>
-                        </div>
-                        {(c.delivery_address || c.detail) && (
-                          <p className="mt-2 text-[0.8125rem] text-muted">
-                            {c.delivery_address && (
-                              <>
-                                Delivered to {c.delivery_address}
-                                {c.address_match === 1 && (
-                                  <span className="text-success"> · matches the order address</span>
-                                )}
-                                {c.address_match === 0 && (
-                                  <span className="font-semibold text-danger">
-                                    {" "}· does NOT match the order address
-                                  </span>
-                                )}
-                                {c.address_match === null && (
-                                  <span className="text-faint"> · not comparable</span>
-                                )}
-                                {c.detail ? ". " : ""}
-                              </>
-                            )}
-                            {c.detail}
-                          </p>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </Zone>
-
-            <Zone
-              label={`Evidence · ${included.length} of ${items.length} included`}
-              action={
-                embedded ? (
-                  <button
-                    type="button"
-                    onClick={() => setDossierOpen(!dossierOpen)}
-                    aria-expanded={dossierOpen}
-                    className="inline-flex items-center gap-1.5 text-[0.8125rem] text-primary"
-                  >
-                    <FileText size={14} /> {dossierOpen ? "Hide dossier" : "Open dossier"}
-                  </button>
                 ) : (
-                  <a
-                    href={`/api/disputes/${d.id}/dossier.pdf`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 text-[0.8125rem] no-underline"
-                  >
-                    <FileText size={14} /> Open dossier
-                  </a>
-                )
-              }
-            >
-              {dossierOpen ? (
-                <iframe
-                  title="Evidence dossier"
-                  src={`/api/disputes/${d.id}/dossier.pdf?format=html`}
-                  className="mb-4 h-[32rem] w-full rounded-md border border-border bg-white"
-                />
-              ) : null}
-              {items.length === 0 ? (
-                <p className="text-[0.8125rem] text-muted">
-                  Nothing gathered yet. Assemble the dossier to collect what the processor and carriers hold.
-                </p>
-              ) : (
-                <ul className="space-y-2">
-                  {items.map((it) => (
-                    <li
-                      key={it.id}
-                      className={`rounded-sm border p-3 ${
-                        it.included ? "border-border" : "border-dashed border-border opacity-60"
-                      }`}
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="text-[0.8125rem] font-medium">{it.title}</p>
-                          <div className="mt-1 flex flex-wrap gap-1">
-                            <Chip>{KIND_LABEL[it.kind] ?? it.kind}</Chip>
-                            <Chip>{SOURCE_LABEL[it.source] ?? it.source}</Chip>
-                            {it.file_key && <Chip>{Math.round(it.file_bytes / 1024)} KB file</Chip>}
+                  <ul className="divide-y divide-border">
+                    {carrier.map((c, i) => {
+                      const o = CARRIER_OUTCOME[c.outcome] ?? CARRIER_OUTCOME.error;
+                      return (
+                        <li key={i} className="py-3 first:pt-0 last:pb-0">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex min-w-0 items-center gap-2">
+                              <Package size={16} className="shrink-0 text-muted" />
+                              <span className="text-sm font-medium">{CARRIER_LABEL[c.carrier] ?? c.carrier}</span>
+                              <span className="tnum truncate text-sm text-muted">{c.tracking}</span>
+                            </div>
+                            <Badge tone={o.tone}>{o.label}</Badge>
                           </div>
-                          {it.body && (
-                            <p className="mt-2 line-clamp-3 text-[0.8125rem] whitespace-pre-wrap text-muted">
-                              {it.body}
+                          {(c.delivery_address || c.detail) && (
+                            <p className="mt-1.5 text-sm text-muted">
+                              {c.delivery_address && (
+                                <>
+                                  Delivered to {c.delivery_address}
+                                  {c.address_match === 1 && (
+                                    <span className="text-success"> · matches the order address</span>
+                                  )}
+                                  {c.address_match === 0 && (
+                                    <span className="font-medium text-danger">
+                                      {" "}· does NOT match the order address
+                                    </span>
+                                  )}
+                                  {c.address_match === null && (
+                                    <span> · not comparable</span>
+                                  )}
+                                  {c.detail ? ". " : ""}
+                                </>
+                              )}
+                              {c.detail}
                             </p>
                           )}
-                        </div>
-                        <Button
-                          variant="ghost"
-                          onClick={async () => {
-                            await api.toggleEvidence(it.id, !it.included);
-                            await load();
-                          }}
-                        >
-                          {it.included ? <X size={14} /> : <Check size={14} strokeWidth={2.5} />}
-                          {it.included ? "Exclude" : "Include"}
-                        </Button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Zone>
-          </Card>
-        </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </Zone>
 
-        {/* The decision column. One coral action on the screen, and it is here. */}
-        <div className="space-y-5">
-          <Card>
-            <Zone label="Assessment" first>
-              <Badge
-                tone={
-                  d.recommendation === "fight"
-                    ? "success"
-                    : d.recommendation === "accept"
-                      ? "danger"
-                      : d.recommendation === "do_not_fight"
-                        ? "warning"
-                        : "neutral"
+              <Zone
+                label="Evidence"
+                count={`${included.length} of ${items.length} included`}
+                action={
+                  embedded ? (
+                    <button
+                      type="button"
+                      onClick={() => setDossierOpen(!dossierOpen)}
+                      aria-expanded={dossierOpen}
+                      className={`${buttonClass("ghost")} -mr-2`}
+                    >
+                      <FileText size={16} /> {dossierOpen ? "Hide dossier" : "Open dossier"}
+                    </button>
+                  ) : (
+                    <a
+                      href={`/api/disputes/${d.id}/dossier.pdf`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={`${buttonClass("ghost")} -mr-2 no-underline`}
+                    >
+                      <FileText size={16} /> Open dossier
+                    </a>
+                  )
                 }
               >
-                {d.recommendation === "fight"
-                  ? "Worth fighting"
-                  : d.recommendation === "accept"
-                    ? "Concede this one"
-                    : d.recommendation === "do_not_fight"
-                      ? "Weak case"
-                      : "Not scored yet"}
-              </Badge>
-              {verdictLine && (
-                <p className="mt-3 text-[0.8125rem] text-muted">{verdictLine}</p>
-              )}
-              {gapLines.length > 0 && (
-                <ul className="mt-3 space-y-1">
-                  {gapLines.map((g, i) => (
-                    <li key={i} className="flex gap-1.5 text-[0.8125rem] text-muted">
-                      <CircleAlert size={13} className="mt-0.5 shrink-0 text-warning" />
-                      {g.replace(/^Missing: /, "")}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Zone>
-
-            <Zone label="Actions">
-              <div className="space-y-2">
-                <Button onClick={() => act("prepare")} disabled={Boolean(busy)}>
-                  <Sparkles size={14} />
-                  {busy === "prepare" ? "Assembling…" : "Assemble dossier"}
-                </Button>
-
-                <Button onClick={() => act("stage")} disabled={Boolean(busy) || Boolean(d.outcome)}>
-                  <FileText size={14} />
-                  {busy === "stage" ? "Staging…" : "Save as draft"}
-                </Button>
-
-                <div>
-                  {/* The single coral action is whatever the assessment
-                      recommends. On a dispute we are telling the merchant to
-                      concede, a coral Submit would push them toward the thing
-                      the panel above just argued against. */}
-                  <Button
-                    variant={conceding ? "secondary" : "primary"}
-                    onClick={() => act("submit", conceding)}
-                    disabled={Boolean(busy) || Boolean(d.outcome)}
-                  >
-                    <Send size={14} />
-                    {busy === "submit"
-                      ? "Submitting…"
-                      : conceding
-                        ? "Submit anyway"
-                        : "Submit to the bank"}
-                  </Button>
-                  <p className="mt-2 text-[0.6875rem] text-muted">
-                    {conceding
-                      ? "This goes against the assessment above. Evidence can only be sent once."
-                      : "Evidence can only be sent once, and cannot be revised afterwards."}
+                {dossierOpen ? (
+                  <iframe
+                    title="Evidence dossier"
+                    src={`/api/disputes/${d.id}/dossier.pdf?format=html`}
+                    className="mb-4 h-[32rem] w-full rounded-sm bg-surface shadow-edge"
+                  />
+                ) : null}
+                {items.length === 0 ? (
+                  <p className="text-sm text-muted">
+                    Nothing gathered yet. Assemble the dossier to collect what the processor and carriers hold.
                   </p>
+                ) : (
+                  <ul className="divide-y divide-border">
+                    {items.map((it) => (
+                      <li key={it.id} className={`py-3 first:pt-0 last:pb-0 ${it.included ? "" : "opacity-60"}`}>
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium">{it.title}</p>
+                            <div className="mt-1.5 flex flex-wrap gap-1">
+                              <Chip>{KIND_LABEL[it.kind] ?? it.kind}</Chip>
+                              <Chip>{SOURCE_LABEL[it.source] ?? it.source}</Chip>
+                              {it.file_key && <Chip>{Math.round(it.file_bytes / 1024)} KB file</Chip>}
+                            </div>
+                            {it.body && (
+                              <p className="mt-1.5 line-clamp-3 text-sm whitespace-pre-wrap text-muted">
+                                {it.body}
+                              </p>
+                            )}
+                          </div>
+                          <Button
+                            variant="ghost"
+                            className="-mr-2"
+                            onClick={async () => {
+                              await api.toggleEvidence(it.id, !it.included);
+                              await load();
+                            }}
+                          >
+                            {it.included ? <X size={16} /> : <Check size={16} />}
+                            {it.included ? "Exclude" : "Include"}
+                          </Button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Zone>
+            </Card>
+          </div>
+
+          {/* The decision column. One ink action on the screen, and it is here. */}
+          <div className="min-w-0 space-y-5">
+            <Card>
+              <Zone label="Assessment" first>
+                <Badge
+                  tone={
+                    d.recommendation === "fight"
+                      ? "success"
+                      : d.recommendation === "accept"
+                        ? "danger"
+                        : d.recommendation === "do_not_fight"
+                          ? "warning"
+                          : "neutral"
+                  }
+                >
+                  {d.recommendation === "fight"
+                    ? "Worth fighting"
+                    : d.recommendation === "accept"
+                      ? "Concede this one"
+                      : d.recommendation === "do_not_fight"
+                        ? "Weak case"
+                        : "Not scored yet"}
+                </Badge>
+                {verdictLine && (
+                  <p className="mt-3 text-sm text-muted">{verdictLine}</p>
+                )}
+                {gapLines.length > 0 && (
+                  <ul className="mt-3 space-y-1">
+                    {gapLines.map((g, i) => (
+                      <li key={i} className="flex gap-1.5 text-sm text-muted">
+                        <CircleAlert size={14} className="mt-0.5 shrink-0 text-warning-solid" />
+                        {g.replace(/^Missing: /, "")}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Zone>
+
+              <Zone label="Actions">
+                <div className="flex flex-col items-start gap-2">
+                  <Button onClick={() => act("prepare")} disabled={Boolean(busy)}>
+                    <Sparkles size={16} />
+                    {busy === "prepare" ? "Assembling…" : "Assemble dossier"}
+                  </Button>
+
+                  <Button onClick={() => act("stage")} disabled={Boolean(busy) || Boolean(d.outcome)}>
+                    <FileText size={16} />
+                    {busy === "stage" ? "Staging…" : "Save as draft"}
+                  </Button>
+
+                  <div>
+                    {/* The single ink action is whatever the assessment
+                        recommends. On a dispute we are telling the merchant to
+                        concede, a solid Submit would push them toward the thing
+                        the panel above just argued against. */}
+                    <Button
+                      variant={conceding ? "secondary" : "primary"}
+                      onClick={() => act("submit", conceding)}
+                      disabled={Boolean(busy) || Boolean(d.outcome)}
+                    >
+                      <Send size={16} />
+                      {busy === "submit"
+                        ? "Submitting…"
+                        : conceding
+                          ? "Submit anyway"
+                          : "Submit to the bank"}
+                    </Button>
+                    <p className="mt-2 text-xs text-muted">
+                      {conceding
+                        ? "This goes against the assessment above. Evidence can only be sent once."
+                        : "Evidence can only be sent once, and cannot be revised afterwards."}
+                    </p>
+                  </div>
                 </div>
-              </div>
-            </Zone>
-          </Card>
+              </Zone>
+            </Card>
+          </div>
         </div>
       </div>
     </div>
