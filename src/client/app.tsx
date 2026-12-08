@@ -49,8 +49,8 @@ export default function App() {
         onNavigate={(item) => navigate(item.href!)}
         standalone={(nav) => (
           <aside className="hidden w-[16.25rem] shrink-0 flex-col border-r border-border md:flex">
-            {/* Fixed 56px so this bottom border and the toolbar's form one line. */}
-            <div className="flex h-14 items-center gap-2 border-b border-border px-4">
+            {/* Fixed 40px so this bottom border and the toolbar's form one line. */}
+            <div className="flex h-10 items-center gap-2 border-b border-border px-4">
               <ShieldCheck size={18} className="text-primary" />
               <span className="text-base font-bold tracking-tight">OpenDisputes</span>
             </div>
@@ -82,8 +82,8 @@ export default function App() {
       />
 
       <main className="min-w-0 flex-1">
-        <header className="flex h-14 items-center border-b border-border px-6">
-          <h1 className="text-xl font-bold tracking-tight">Chargeback evidence</h1>
+        <header className="flex h-10 items-center border-b border-border px-4">
+          <h1 className="text-sm font-semibold">Chargeback evidence</h1>
         </header>
         <Routes>
           <Route path="/" element={<DisputeList />} />
