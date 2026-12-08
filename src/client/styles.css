@@ -1,32 +1,81 @@
 @import "tailwindcss";
 
-/* Tokens from the Clawnify Apps design system. Components name the token,
-   never a literal — an org rebrands by overriding these and nothing else. */
+/* Tokens from the Clawnify Apps design system (DESIGN.md). Components name the
+   token, never a literal: an org rebrands by overriding these and nothing else.
+   Every chromatic family comes in three roles: `-tint` (fills), the text role
+   (the bare name) and `-solid` (bars, dots, identity fills). */
 @theme {
+  /* Surfaces: white, with a warm sunken tone for the sidebar, chips and hover rows */
   --color-background: #ffffff;
   --color-surface: #ffffff;
-  --color-sunken: #f1f5f9;
-  --color-foreground: #1a202c;
-  --color-muted: #475569;
-  --color-faint: #94a3b8;
-  --color-border: #e2e8f0;
-  --color-ring: #2563eb;
-  --color-primary: #dd5164;
-  --color-primary-hover: #c53a4e;
+  --color-sunken: #f7f7f5;
+  /* Text */
+  --color-foreground: #1b1a19;
+  --color-muted: #646360;
+  --color-faint: #9a9893;
+  /* Lines */
+  --color-border: #e5e3de;
+  --color-rule: #f1f1f1;
+  --color-ring: #1b1a19;            /* focus is ink, never the accent */
+  --color-ring-halo: #edebe7;
+  /* The one solid action per screen: ink */
+  --color-primary: #1b1a19;
+  --color-primary-hover: #333130;
   --color-on-primary: #ffffff;
-  --color-success: #047857;
-  --color-success-tint: #ecfdf5;
-  --color-warning: #b45309;
-  --color-warning-tint: #fffbeb;
-  --color-danger: #b91c1c;
-  --color-danger-tint: #fef2f2;
+  /* The app's hue (coral): the brand mark and count badges, never a button */
+  --color-accent: #df3656;
+  --color-accent-hover: #bd2c47;
+  --color-accent-tint: #f9eded;
+  --color-accent-text: #892f3b;
+  --color-on-accent: #ffffff;
+  /* Status */
+  --color-info: #173ec4;
+  --color-info-tint: #ecf0f9;
+  --color-info-solid: #4977ed;
+  --color-success: #2b5f3c;
+  --color-success-tint: #dbf9e2;
+  --color-success-solid: #319656;
+  --color-warning: #664e27;
+  --color-warning-tint: #f9efdf;
+  --color-warning-solid: #a3772b;
+  --color-danger: #8a2f2d;
+  --color-danger-tint: #f9edec;
+  --color-danger-solid: #e1363a;
+  /* Category families: ten hues 36° apart from 265, hashed from the value */
+  --color-cat-0-tint: oklch(0.955 0.013 265); --color-cat-0-text: oklch(0.44 0.211 265); --color-cat-0-solid: oklch(0.6 0.184 265);
+  --color-cat-1-tint: oklch(0.955 0.015 301); --color-cat-1-text: oklch(0.44 0.164 301); --color-cat-1-solid: oklch(0.6 0.222 301);
+  --color-cat-2-tint: oklch(0.955 0.019 337); --color-cat-2-text: oklch(0.44 0.136 337); --color-cat-2-solid: oklch(0.6 0.225 337);
+  --color-cat-3-tint: oklch(0.955 0.014 13); --color-cat-3-text: oklch(0.44 0.123 13); --color-cat-3-solid: oklch(0.6 0.204 13);
+  --color-cat-4-tint: oklch(0.955 0.015 49); --color-cat-4-text: oklch(0.44 0.083 49); --color-cat-4-solid: oklch(0.6 0.137 49);
+  --color-cat-5-tint: oklch(0.955 0.029 85); --color-cat-5-text: oklch(0.44 0.063 85); --color-cat-5-solid: oklch(0.6 0.105 85);
+  --color-cat-6-tint: oklch(0.955 0.086 121); --color-cat-6-text: oklch(0.44 0.074 121); --color-cat-6-solid: oklch(0.6 0.122 121);
+  --color-cat-7-tint: oklch(0.955 0.042 157); --color-cat-7-text: oklch(0.44 0.073 157); --color-cat-7-solid: oklch(0.6 0.121 157);
+  --color-cat-8-tint: oklch(0.955 0.040 193); --color-cat-8-text: oklch(0.44 0.053 193); --color-cat-8-solid: oklch(0.6 0.087 193);
+  --color-cat-9-tint: oklch(0.955 0.016 229); --color-cat-9-text: oklch(0.44 0.061 229); --color-cat-9-solid: oklch(0.6 0.101 229);
 
-  --radius-sm: 0.25rem;
-  --radius-md: 0.375rem;
-  --radius-lg: 0.5rem;
-  --radius-xl: 0.75rem;
+  /* Corners: pills 4px, controls 8px, cards 12px, modals 16px */
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
 
-  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+  /* Three edge recipes (DESIGN.md → Elevation), named shadow-edge / -raised /
+     -float, plus the ink button's own. They point at the --edge-* values below
+     so dark mode can swap the drops for a ring. */
+  --shadow-edge: var(--edge-rest);
+  --shadow-raised: var(--edge-raised);
+  --shadow-float: var(--edge-float);
+  --shadow-solid: var(--edge-solid);
+
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+:root {
+  --edge-rest: inset 0 0 0 1px var(--color-border);
+  --edge-raised: 0 0 2px rgba(28, 40, 64, 0.18), 0 1px 3px rgba(0, 0, 0, 0.04);
+  --edge-float: 0 0 0 1px rgba(28, 40, 64, 0.04), 0 4px 8px -4px rgba(28, 40, 64, 0.12), 0 4px 12px -2px rgba(24, 41, 75, 0.16);
+  --edge-solid: inset 0 0 0 1px rgba(0, 0, 0, 0.06), 0 2px 4px -2px rgba(20, 20, 20, 0.12);
 }
 
 /* Dark mode.
@@ -35,56 +84,200 @@
  * block. Tailwind v4 hoists every `@theme` to :root and drops the wrapper, so
  * `@media (prefers-color-scheme: dark) { @theme { … } }` compiles to an
  * unconditional override: the dark palette wins everywhere and the light one
- * never renders. The generated CSS contained no media query at all and set
- * --color-background to the dark canvas outright.
+ * never renders.
  *
- * `@theme` above stays the single source of the token names. This block only
- * re-points the values Tailwind already generated. */
+ * Same hues, re-tuned lightness. The drops disappear and the ring carries
+ * every level. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-background: #0d1117;
-    --color-surface: #161b22;
-    --color-sunken: #1c2128;
-    --color-foreground: #e6edf3;
-    --color-muted: #9ba7b3;
-    --color-faint: #6e7681;
-    --color-border: #30363d;
-    --color-ring: #4493f8;
-    --color-success: #3fb950;
-    --color-success-tint: #12261e;
-    --color-warning: #d29922;
-    --color-warning-tint: #2a2210;
-    --color-danger: #f85149;
-    --color-danger-tint: #2d1518;
+    --color-background: #100f0e;
+    --color-surface: #161615;
+    --color-sunken: #222120;
+    --color-foreground: #efeeed;
+    --color-muted: #c0bdb9;
+    --color-faint: #82807c;
+    --color-border: #2e2e2c;
+    --color-rule: #222120;
+    --color-ring: #efeeed;
+    --color-ring-halo: #2e2e2c;
+    --color-primary: #efeeed;
+    --color-primary-hover: #d6d4d1;
+    --color-on-primary: #100f0e;
+    --color-accent: #e4415d;
+    --color-accent-hover: #ef7d87;
+    --color-accent-tint: #3b1c1e;
+    --color-accent-text: #e6b6b8;
+    --color-info: #b5c4e5;
+    --color-info-tint: #12234f;
+    --color-info-solid: #5580e8;
+    --color-success: #86da9e;
+    --color-success-tint: #1a2b1f;
+    --color-success-solid: #3c9c5d;
+    --color-warning: #e5bd7e;
+    --color-warning-tint: #2d2518;
+    --color-warning-solid: #a87e35;
+    --color-danger: #e6b7b2;
+    --color-danger-tint: #3b1c1a;
+    --color-danger-solid: #e64243;
+    --color-cat-0-tint: oklch(0.27 0.083 265); --color-cat-0-text: oklch(0.82 0.049 265); --color-cat-0-solid: oklch(0.62 0.163 265);
+    --color-cat-1-tint: oklch(0.27 0.065 301); --color-cat-1-text: oklch(0.82 0.059 301); --color-cat-1-solid: oklch(0.62 0.197 301);
+    --color-cat-2-tint: oklch(0.27 0.054 337); --color-cat-2-text: oklch(0.82 0.079 337); --color-cat-2-solid: oklch(0.62 0.218 337);
+    --color-cat-3-tint: oklch(0.27 0.049 13); --color-cat-3-text: oklch(0.82 0.056 13); --color-cat-3-solid: oklch(0.62 0.198 13);
+    --color-cat-4-tint: oklch(0.27 0.033 49); --color-cat-4-text: oklch(0.82 0.061 49); --color-cat-4-solid: oklch(0.62 0.133 49);
+    --color-cat-5-tint: oklch(0.27 0.025 85); --color-cat-5-text: oklch(0.82 0.092 85); --color-cat-5-solid: oklch(0.62 0.102 85);
+    --color-cat-6-tint: oklch(0.27 0.029 121); --color-cat-6-text: oklch(0.82 0.108 121); --color-cat-6-solid: oklch(0.62 0.119 121);
+    --color-cat-7-tint: oklch(0.27 0.029 157); --color-cat-7-text: oklch(0.82 0.107 157); --color-cat-7-solid: oklch(0.62 0.118 157);
+    --color-cat-8-tint: oklch(0.27 0.021 193); --color-cat-8-text: oklch(0.82 0.077 193); --color-cat-8-solid: oklch(0.62 0.085 193);
+    --color-cat-9-tint: oklch(0.27 0.024 229); --color-cat-9-text: oklch(0.82 0.063 229); --color-cat-9-solid: oklch(0.62 0.098 229);
+    --edge-raised: inset 0 0 0 1px var(--color-border);
+    --edge-float: inset 0 0 0 1px var(--color-border);
+    --edge-solid: none;
   }
 }
 
-html { color-scheme: light dark; }
+/* Element defaults sit in the base layer, so a utility on the element
+   (no-underline, a size) still wins over them. */
+@layer base {
+  html { color-scheme: light dark; }
 
-body {
-  background: var(--color-background);
-  color: var(--color-foreground);
-  font-family: var(--font-sans);
-  font-size: 0.875rem;
-  line-height: 1.5;
-  margin: 0;
-  -webkit-font-smoothing: antialiased;
+  html, body, #root { min-height: 100dvh; }
+
+  body {
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    margin: 0;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Quiet scrollbars on every element: scrollbar-width does not inherit. */
+  * { scrollbar-color: var(--color-border) transparent; scrollbar-width: thin; }
+
+  /* Numbers are instrumentation: tabular figures so digits and totals stack. */
+  .tnum { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1, "cv01" 1; }
+
+  /* Links are ink; the underline is the affordance. */
+  a { color: var(--color-foreground); text-decoration: underline; text-decoration-color: var(--color-border); text-underline-offset: 0.125rem; }
+
+  :focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
+
+  /* Agent mode (?agent): interactive targets grow to 44px. */
+  [data-agent] button,
+  [data-agent] [role="button"],
+  [data-agent] input,
+  [data-agent] select { min-height: 2.75rem; }
+
+  /* Phones: iOS zooms into any field under 16px. */
+  @media (max-width: 767px) {
+    input, select, textarea { font-size: 16px !important; }
+  }
 }
 
-/* Numbers are instrumentation: tabular figures so digits and totals stack. */
-.tnum { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1, "cv01" 1; }
+@layer components {
+  /* Fields: white, an inset ring at rest, the ink ring and its halo on focus,
+     so focus never moves a pixel. */
+  .input {
+    width: 100%;
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    color: var(--color-foreground);
+    box-shadow: var(--edge-rest);
+    font-size: 0.9375rem;
+    transition: box-shadow 0.15s ease;
+  }
+  .input::placeholder { color: var(--color-faint); }
+  .input:focus { outline: none; box-shadow: inset 0 0 0 1px var(--color-ring), 0 0 0 3px var(--color-ring-halo); }
+  input[type="checkbox"] { accent-color: var(--color-primary); }
 
-/* The signature move — every zone opens with one of these. */
-.eyebrow {
-  font-size: 0.6875rem;
+  /* Loading is the shape of the answer: a slow sheen across sunken bars. */
+  .skeleton {
+    border-radius: 9999px;
+    background: linear-gradient(90deg, var(--color-sunken) 0%, var(--color-border) 50%, var(--color-sunken) 100%);
+    background-size: 200% 100%;
+    animation: skeleton 1.6s ease-in-out infinite;
+  }
+  @keyframes skeleton { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+}
+
+/* The SDK's own surfaces (the "Built on Clawnify" card and its dialog) read
+   the shadcn names. Point them at this app's tokens: here `muted` is a text
+   colour, where in shadcn it is a fill, so the fill is set on the card itself
+   (doubled class: the SDK's inline <style> comes later in the DOM). */
+:root {
+  --color-card: var(--color-surface);
+  --color-muted-foreground: var(--color-muted);
+}
+.cn-clone-card.cn-clone-card,
+.cn-clone-dialog.cn-clone-dialog { --cn-sunken: var(--color-sunken); }
+
+/* ── The standalone sidebar (SDK <AppNav>) brought to the shell spec ──────
+   @clawnify/app injects its own <style> inside <aside class="cn-nav"> and
+   reads --surface / --sunken / --primary / --muted with hard-coded fallbacks,
+   none of which are the --color-* names this app's @theme defines. An inline
+   <style> later in the DOM beats a same-specificity rule from the bundle, so
+   these are written at `aside.cn-nav …` specificity.
+
+   That specificity is also the trap: `aside.cn-nav` (0,1,1) outranks the
+   SDK's `.cn-nav` (0,1,0) at EVERY width, so anything about the rail's
+   GEOMETRY lives in the min-width block at the end, or it also lands on the
+   horizontal strip the SDK draws on a phone. Only paint and type are global. */
+aside.cn-nav {
+  background: var(--color-sunken);
+  color: var(--color-foreground);
+  border-color: var(--color-border);
+}
+aside.cn-nav .cn-nav-brand {
+  height: 2.5rem;                       /* = the page toolbar, so the rule runs across */
+  padding: 0 1rem;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 0.875rem;
   font-weight: 600;
-  line-height: 1;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+}
+aside.cn-nav a.cn-nav-brand:hover { background: rgba(0, 0, 0, 0.03); }
+aside.cn-nav .cn-nav-brand > svg { color: var(--color-accent); }
+aside.cn-nav .cn-nav-eyebrow {
+  margin: 0 0 0.125rem;
+  padding: 0 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
   color: var(--color-muted);
 }
+aside.cn-nav .cn-nav-item {
+  height: 1.75rem;                      /* 28px rows */
+  padding: 0 1rem 0 0.5rem;
+  gap: 0.375rem;
+  border-radius: 9px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--color-foreground);
+}
+aside.cn-nav .cn-nav-item:hover { background: rgba(0, 0, 0, 0.03); }
+aside.cn-nav .cn-nav-item[data-active] {
+  background: rgba(0, 0, 0, 0.04);      /* neutral, not the accent */
+  color: var(--color-foreground);
+  font-weight: 500;
+}
+aside.cn-nav .cn-nav-item:focus-visible { outline: 2px solid var(--color-ring); outline-offset: -2px; }
+aside.cn-nav .cn-nav-count { font-size: 0.75rem; color: var(--color-muted); }
+aside.cn-nav .cn-nav-item[data-active] .cn-nav-count { color: var(--color-muted); }
 
-/* Links are ink; the underline is the affordance. Blue is for focus rings. */
-a { color: var(--color-foreground); text-decoration: underline; text-decoration-color: var(--color-border); text-underline-offset: 0.125rem; }
+@media (prefers-color-scheme: dark) {
+  aside.cn-nav a.cn-nav-brand:hover,
+  aside.cn-nav .cn-nav-item:hover { background: rgba(255, 255, 255, 0.04); }
+  aside.cn-nav .cn-nav-item[data-active] { background: rgba(255, 255, 255, 0.06); }
+}
 
-:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 1px; }
+/* Rail geometry, only where the SDK draws a rail. */
+@media (min-width: 768px) {
+  aside.cn-nav {
+    width: 275px;
+    border-right: 1px solid var(--color-border);
+  }
+  aside.cn-nav .cn-nav-groups { padding: 0.5rem; }
+  aside.cn-nav .cn-nav-group + .cn-nav-group { margin-top: 0.75rem; }
+  aside.cn-nav .cn-nav-item { margin: 0; }
+  aside.cn-nav .cn-nav-footer { padding: 0.5rem; border-top: 1px solid var(--color-border); }
+}

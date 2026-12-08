@@ -1,26 +1,23 @@
 import { useEffect } from "react";
-import { NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
-import { AppNav, reportLocation } from "@clawnify/app/client";
-import { BarChart3, Inbox, Settings as SettingsIcon, ShieldAlert, ShieldCheck } from "lucide-react";
+import { Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { AppNav, reportLocation, type AppNavItem } from "@clawnify/app/client";
 import { DisputeList } from "./components/dispute-list";
 import { DisputeDetail } from "./components/dispute-detail";
 import { SettingsPanel, StatsPanel } from "./components/settings-stats";
 import { WarningList } from "./components/warning-list";
 
-const NAV = [
-  { to: "/", label: "Disputes", icon: Inbox, end: true },
-  { to: "/warnings", label: "Fraud warnings", icon: ShieldAlert, end: false },
-  { to: "/performance", label: "Performance", icon: BarChart3, end: false },
-  { to: "/settings", label: "Settings", icon: SettingsIcon, end: false },
-];
-
-// Inside the Clawnify dashboard the sections live in its sidebar instead.
-const HOST_NAV = [{ items: [
-  { id: "disputes", label: "Disputes", icon: "inbox", href: "/", home: true },
+// One definition of the navigation. <AppNav> paints it as this app's own
+// sidebar when opened directly, and hands it to the Clawnify dashboard's
+// sidebar when embedded there.
+const NAV: AppNavItem[] = [
+  // The app opens on the dispute queue. This hidden item is what the app's
+  // name opens (the brand row standalone, the app's row in the dashboard).
+  { id: "home", label: "Disputes", href: "/", home: true },
+  { id: "disputes", label: "Disputes", icon: "inbox", href: "/" },
   { id: "warnings", label: "Fraud warnings", icon: "bell", href: "/warnings" },
   { id: "performance", label: "Performance", icon: "bar-chart-3", href: "/performance" },
   { id: "settings", label: "Settings", icon: "settings", href: "/settings" },
-] }];
+];
 
 function activeSection(pathname: string): string {
   const section = pathname.split("/")[1];
@@ -38,53 +35,18 @@ export default function App() {
   }, [location.pathname, location.search]);
 
   return (
-    <div className="flex min-h-screen flex-col md:flex-row">
+    <div className="flex min-h-dvh flex-col md:flex-row">
       {/* One <AppNav>: inside Clawnify the dashboard draws these sections in
-          its sidebar, and anywhere else the app's own sidebar below. */}
+          its sidebar, and anywhere else the app's own sidebar. */}
       <AppNav
         title="OpenDisputes"
         icon="inbox"
-        groups={HOST_NAV}
+        groups={[{ items: NAV }]}
         active={activeSection(location.pathname)}
         onNavigate={(item) => navigate(item.href!)}
-        standalone={(nav) => (
-          <aside className="hidden w-[16.25rem] shrink-0 flex-col border-r border-border md:flex">
-            {/* Fixed 40px so this bottom border and the toolbar's form one line. */}
-            <div className="flex h-10 items-center gap-2 border-b border-border px-4">
-              <ShieldCheck size={18} className="text-primary" />
-              <span className="text-base font-bold tracking-tight">OpenDisputes</span>
-            </div>
-            <nav className="p-3">
-              <div className="mb-2 px-2">
-                <span className="eyebrow">Workspace</span>
-              </div>
-              {NAV.map(({ to, label, icon: Icon, end }) => (
-                <NavLink
-                  key={to}
-                  to={to}
-                  end={end}
-                  className={({ isActive }) =>
-                    `mb-0.5 flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm no-underline transition-colors ${
-                      isActive
-                        ? "bg-primary/12 font-semibold text-primary"
-                        : "text-foreground hover:bg-sunken"
-                    }`
-                  }
-                >
-                  <Icon size={15} />
-                  {label}
-                </NavLink>
-              ))}
-            </nav>
-            {nav.card && <div className="mt-auto px-3 pb-3">{nav.card}</div>}
-          </aside>
-        )}
       />
 
       <main className="min-w-0 flex-1">
-        <header className="flex h-10 items-center border-b border-border px-4">
-          <h1 className="text-sm font-semibold">Chargeback evidence</h1>
-        </header>
         <Routes>
           <Route path="/" element={<DisputeList />} />
           <Route path="/disputes/:id" element={<DisputeDetail />} />

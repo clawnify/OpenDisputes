@@ -4,6 +4,12 @@ import { BrowserRouter } from "react-router-dom";
 import App from "./app";
 import "./styles.css";
 
+// Agent mode enlarges interactive targets (?agent or ?mode=agent).
+const params = new URLSearchParams(window.location.search);
+if (params.has("agent") || params.get("mode") === "agent") {
+  document.documentElement.setAttribute("data-agent", "");
+}
+
 createRoot(document.getElementById("root") as HTMLElement).render(
   <StrictMode>
     <BrowserRouter>
